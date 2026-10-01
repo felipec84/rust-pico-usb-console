@@ -11,9 +11,11 @@ Before claiming a change is "hardware-verified" or "tested on the Pico":
 uv run test/console_test.py --check
 ```
 
-This does discovery only (matches the firmware's USB VID:PID, no serial
-traffic) and exits 0 if exactly one Pico running this firmware is currently
-connected, 1 otherwise. If it returns 1, say plainly that the change is
+This does discovery only (matches the USB VID:PID, no serial traffic) and
+exits 0 if exactly one board with this VID:PID is connected, 1 otherwise. The
+stock VID:PID is shared by every project generated from this template, so a 0
+does not mean the board runs *this* firmware: before flashing or claiming a
+result, check the product string (`lsusb | grep -i 2e8a`, or the banner/`info`). If it returns 1, say plainly that the change is
 **not** hardware-tested rather than assuming success from a clean build —
 `cargo build`/`clippy` only prove the code compiles, not that it behaves
 correctly on the chip.
@@ -50,6 +52,13 @@ When you add your own console commands (per the README's "Using this as a
 template" section), add a matching check to `test/console_test.py` in the
 same change — the test script is meant to track whatever commands actually
 exist, not just the four built-in examples.
+
+## Commits
+
+One commit per topic, but a fix travels **with** the test or instrumentation
+that proved it — separated, the evidence commit explains nothing. Each commit
+should build on its own (`cargo build --release`), so any one of them can be
+reverted alone.
 
 ## Branches
 
