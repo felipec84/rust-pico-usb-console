@@ -1,4 +1,4 @@
-# rust-pico-usb-console
+# {{project-name}}
 
 Skeleton firmware for the Raspberry Pi Pico (RP2040) in Rust, using
 [embassy](https://embassy.dev/). Use this as the starting point for a new
