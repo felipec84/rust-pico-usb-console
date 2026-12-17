@@ -56,6 +56,11 @@ logic in one place and go.
     [picotool -f](#picotool--f-how-it-works) below — this one has sharp edges.
 - **No physical BOOTSEL button needed** for normal iteration, once the first
   flash is done.
+- **Pico or Pico W** (`src/board.rs`) — a heartbeat LED (1 Hz while the
+  executor runs) and the SMPS mode pin, set to PWM at boot. On a Pico both are
+  RP2040 GPIOs (25 and 23); on a Pico W they live on the CYW43 wireless chip,
+  brought up **without WiFi** just for its GPIOs: build with
+  `--features pico-w`. See [Pico and Pico W](#pico-and-pico-w).
 
 ## Prerequisites
 
@@ -97,11 +102,56 @@ inherited the bootrom's USB state. `main.rs` now hard-resets the USBCTRL
 block before `Driver::new`. The full hunt, including the hypotheses that
 looked right and weren't, is in `usb-reenum-investigation.md`.
 
+**Pico W:** `FEATURES=pico-w ./flash.sh` (the variable goes to
+`cargo build --features`). With more than one CDC device plugged in (another
+Pico, a Debug Probe), point it at yours: `PICO_PORT=/dev/serial/by-id/… ./flash.sh`.
+
 **Still flaky, and on the host side:** `stty -F <port> 1200` (the 1200-baud
 reset, also used inside `flash.sh`) occasionally hangs indefinitely on some
 hosts — a tty-driver quirk, not the firmware. If `flash.sh` sits at step
 [3/5], check `ps aux | grep stty`, kill it and retry; it usually works on
 the second attempt.
+
+## Pico and Pico W
+
+`src/board.rs` owns what differs between the two boards; `BoardResources`
+(`resources.rs`) holds the pins, outside `assign_resources!` because that macro
+does not accept `#[cfg]` on a field.
+
+| | Pico (default) | Pico W (`--features pico-w`) |
+|---|---|---|
+| LED | GPIO25 | CYW43 GPIO 0 |
+| SMPS PS pin | GPIO23 | CYW43 GPIO 1 (GPIO23 powers the CYW43) |
+| Also taken | — | GPIO24, 25, 29 (CYW43 SPI; so no ADC3 = VSYS/3), PIO0, DMA 2 and 3 |
+
+The CYW43 needs its firmware blobs, in `cyw43-firmware/` (identical to
+embassy's at the pinned `rev`; license alongside). It costs ~230 KB of flash
+and a few seconds at boot before the LED starts. `info` and `ps` name the board
+the binary was built for; `ps` says "CYW43 sin levantar" if the chip never came up.
+
+### The PS pin: why it starts in PWM
+
+The board's 3.3 V comes from a buck converter whose PS pin picks its mode: low
+(reset default) is PFM, which at light load switches in sporadic bursts; high
+is PWM, steady switching and less ripple, for a few mA more. The ADC uses that
+3.3 V as its reference, so the bursts land in every reading. `board.rs` drives
+PS high at boot; `ps 0` / `ps 1` change it live, and `ruido` reports the noise
+of a 1000-sample burst on the internal temperature sensor (taken once a
+second; the sensor does not move in a few ms, so the spread is ADC + reference
+noise).
+
+Measured 2026-12-17:
+
+| board | PS low (PFM) | PS high (PWM) |
+|---|---|---|
+| Pico (GPIO23), USB powered, no load, 10 bursts each | sd 0.39 counts, peak-to-peak 4.3 avg / 9 max | sd 0.32, peak-to-peak 1.4 avg / 2 max |
+| Pico W (CYW43 GPIO 1), same conditions | sd 2.19, peak-to-peak 9.9 avg / 12 max | sd 0.38, peak-to-peak 1.6 avg / 2 max |
+| Pico W of the peak detector (CYW43 GPIO 1), its analog input grounded, in volts of mains | 1.93 V RMS, ADC +8 / −7 V | 1.53–1.60 V RMS, +5 / −5 V |
+
+On a Pico W PWM cuts the noise five-fold. On a bare Pico the standard
+deviation hardly moves; what PWM removes there is the sporadic spikes, which is
+what matters for a peak reading. (The Pico W's bursts are bigger, plausibly the
+CYW43's own load on the converter: not isolated.)
 
 ## Hardware test
 
@@ -264,6 +314,8 @@ Connect with a serial monitor (`python3 -m serial.tools.miniterm /dev/ttyACM0
 |---|---|
 | `help` | Lists the available commands |
 | `info` | Program name/version, flash unique ID (hex), last reset reason, watchdog boot count, and the binary's provenance (`git describe` + commit date, injected at build time by `build.rs`) |
+| `ruido` | ADC noise: mean, standard deviation, min and max of the last 1000-sample burst on the temperature sensor, and the PS mode it was taken with — see [The PS pin](#the-ps-pin-why-it-starts-in-pwm) |
+| `ps`, `ps 0`, `ps 1` | Shows or sets the SMPS mode pin (1 = PWM, the boot default; 0 = PFM) |
 | `temp` | Reads the RP2040's internal temperature sensor — cached value from `sensors.rs`'s background task (async ADC read, EMA-filtered, RP2040 datasheet §4.9.5 calibration formula), not read live inside the command handler |
 | `uptime` | Milliseconds since boot |
 | `bootsel` | Reboots into BOOTSEL mode (same `rom_data::reset_to_usb_boot` call used by the 1200-baud trick). PICOBOOT only — the RPI-RP2 mass-storage disk stays hidden, which is what `picotool` wants and what keeps `usb-storage` I/O errors out of the host's log |
@@ -352,6 +404,8 @@ that mismatch is almost always the cause.
 | `src/resources.rs` | `assign_resources!` peripheral groups, one per module |
 | `src/console.rs` | USB-CDC transport tasks (`usb_task`, `serial_task`) and the command dispatcher (`app_task`) — add your own commands here |
 | `src/sensors.rs` | Example of the "module owns the peripheral, consumers read cached state" pattern (internal temp sensor via ADC) — copy this shape for your own sensors |
+| `src/board.rs` | Heartbeat LED and SMPS PS pin; Pico or Pico W (`pico-w` feature, CYW43 without WiFi) |
+| `cyw43-firmware/` | CYW43 firmware blobs for the `pico-w` feature (license alongside) |
 | `src/watchdog.rs` | Watchdog feed task + consecutive-reset bootloop guard |
 | `memory.x` | Linker script — flash/RAM layout, `PANDUMP` region for panic-persist |
 | `flash.sh` | Build + port discovery + auto-reset + `picotool load` in one step |

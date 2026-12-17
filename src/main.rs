@@ -43,6 +43,10 @@ mod console;
 // propio — ver el comentario de cabecera en sensors.rs.
 mod sensors;
 
+// board: el LED y la pata PS de la fuente, que cambian entre Pico y Pico W
+// (feature pico-w). Ver la tabla en board.rs.
+mod board;
+
 // watchdog: feed periódico del watchdog + protección contra bootloop.
 mod watchdog;
 
@@ -83,6 +87,11 @@ pub static PICOTOOL_ENTRIES: [embassy_rp::binary_info::EntryAddr; 3] = [
 bind_interrupts!(pub(crate) struct Irqs {
     USBCTRL_IRQ => InterruptHandler<USB>;
     ADC_IRQ_FIFO => adc::InterruptHandler;
+    // Pico W: el SPI del CYW43 (board.rs) va por PIO0 y los DMA 2 y 3.
+    #[cfg(feature = "pico-w")]
+    PIO0_IRQ_0 => embassy_rp::pio::InterruptHandler<embassy_rp::peripherals::PIO0>;
+    #[cfg(feature = "pico-w")]
+    DMA_IRQ_0 => embassy_rp::dma::InterruptHandler<embassy_rp::peripherals::DMA_CH2>, embassy_rp::dma::InterruptHandler<embassy_rp::peripherals::DMA_CH3>;
 });
 
 // ─── Handler de reset para picotool (-f / --force) ────────────────────────
@@ -215,6 +224,8 @@ async fn main(spawner: Spawner) {
     // acá ya no se toca `p.XXX` directamente, todo pasa por los grupos de
     // `r` (r.usb_console, r.sensors, ...).
     let r = split_resources!(p);
+    // Las patas de la placa (LED, PS; en la Pico W, el CYW43): ver resources.rs.
+    let board_resources = split_board!(p);
 
     // Estado limpio del controlador USB antes de tocarlo — ver la nota junto
     // a hard_reset_usbctrl(). Sin esto, el arranque después de un
@@ -300,4 +311,5 @@ async fn main(spawner: Spawner) {
     spawner.spawn(console::app_task(uid, reset_reason).unwrap());
     spawner.spawn(sensors::sensors_task(r.sensors).unwrap());
     spawner.spawn(watchdog::watchdog_task(watchdog).unwrap());
+    spawner.spawn(board::board_task(board_resources, spawner).unwrap());
 }
