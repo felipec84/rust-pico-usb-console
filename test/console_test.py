@@ -266,6 +266,21 @@ def run_tests(port: str, include_bootsel: bool, bootsel_disk: bool = False) -> l
         c.failed(repr(resp[:120]))
     checks.append(c)
 
+    # A terminal (picocom, a script) may end the line with a bare \r. The echo
+    # must still put the reply on its own line: "uptime\r\n" then the reply,
+    # and a \r\n from the host must not echo as a blank line.
+    c = Check("echo ends the typed line before the reply (bare \\r and \\r\\n)")
+    got = []
+    for eol in ("\r", "\r\n"):
+        ser.reset_input_buffer()
+        ser.write(("uptime" + eol).encode("ascii"))
+        got.append(read_until_quiet(ser, quiet_ms=250, max_s=1.5))
+    if all(re.match(r"uptime\r\nUptime: \d+ ms\r\n$", g) for g in got):
+        c.passed()
+    else:
+        c.failed(repr(got))
+    checks.append(c)
+
     ser.close()
 
     # ── DTR session-boundary check ──────────────────────────────────────
