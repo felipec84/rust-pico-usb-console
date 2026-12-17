@@ -60,6 +60,7 @@ that proved it — separated, the evidence commit explains nothing. Each commit
 should build on its own (`cargo build --release`), so any one of them can be
 reverted alone.
 
+<!-- solo-plantilla: en master esta marca y la del final son un bloque liquid {% comment %}, así que la sección no baja a un proyecto generado (allá no hay develop/master) -->
 ## Branches
 
 `develop` is the buildable reference (real names, what you build/flash/test
@@ -67,3 +68,4 @@ against). `master` is the cargo-generate template (has `{{product-name}}` /
 `{{crate_name}}` / `{{manufacturer}}` placeholders, does not build). Work on
 `develop`; never commit to `master` directly. See README.md for the full
 merge flow.
+<!-- /solo-plantilla -->
