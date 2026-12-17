@@ -282,7 +282,7 @@ pub async fn app_task(uid: [u8; 8], reset_reason: Option<ResetReason>) {
 
         match msg.as_slice() {
             b"help" => {
-                let _ = write!(resp, "Comandos: help, info, temp, uptime, bootsel [disk]");
+                let _ = write!(resp, "Comandos: help, info, temp, ruido, ps [0|1], uptime, bootsel [disk]");
             }
             b"info" => {
                 let mut hex = [0u8; 16];
@@ -302,9 +302,10 @@ pub async fn app_task(uid: [u8; 8], reset_reason: Option<ResetReason>) {
                 let mut head: heapless::String<200> = heapless::String::new();
                 let _ = write!(
                     head,
-                    "{} v{}\r\nFlash UID: {}\r\nUltimo reset: {}\r\nWatchdog boot count: {}",
+                    "{} v{} ({})\r\nFlash UID: {}\r\nUltimo reset: {}\r\nWatchdog boot count: {}",
                     crate::PRODUCT_NAME,
                     env!("CARGO_PKG_VERSION"),
+                    crate::board::NAME,
                     hex_str,
                     reason,
                     crate::watchdog::boot_count(),
@@ -329,6 +330,29 @@ pub async fn app_task(uid: [u8; 8], reset_reason: Option<ResetReason>) {
                     "Temperatura interna: {:.1} C (raw={})",
                     status.temperature_c, status.raw_temp
                 );
+            }
+            b"ruido" => {
+                let n = crate::sensors::get_status().noise;
+                let _ = write!(
+                    resp,
+                    "Ruido ADC (sensor temp, 1000 muestras): media {}.{} sd {}.{:02} min {} max {} (ps {})",
+                    n.mean_x10 / 10, n.mean_x10 % 10, n.sd_x100 / 100, n.sd_x100 % 100,
+                    n.min, n.max, if n.ps_pwm { "1 pwm" } else { "0 pfm" },
+                );
+            }
+            b"ps" => {
+                let _ = write!(
+                    resp,
+                    "PS fuente: {} (placa {}{})",
+                    if crate::board::ps() { "1 pwm" } else { "0 pfm" },
+                    crate::board::NAME,
+                    if crate::board::ready() { "" } else { ", CYW43 sin levantar" },
+                );
+            }
+            b"ps 0" | b"ps 1" => {
+                let pwm = msg.as_slice() == b"ps 1";
+                crate::board::set_ps(pwm);
+                let _ = write!(resp, "PS fuente: {}", if pwm { "1 pwm" } else { "0 pfm" });
             }
             b"uptime" => {
                 let ms = embassy_time::Instant::now().as_millis();

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Reprograma la Pico sin tocar botones físicos.
 # Requiere: cargo, picotool, elf2uf2-rs, stty (coreutils)
+# Pico W: FEATURES=pico-w ./flash.sh  (se pasa a cargo build --features)
 
 set -euo pipefail
 
@@ -32,7 +33,7 @@ echo " Pico Flash Script"
 echo "════════════════════════════════════"
 
 echo "▶ [1/5] Compilando firmware (release)..."
-cargo build --release
+cargo build --release ${FEATURES:+--features "$FEATURES"}
 echo "   OK: $BINARY"
 
 echo "▶ [2/5] Convirtiendo a UF2 con elf2uf2-rs..."

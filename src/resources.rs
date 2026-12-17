@@ -45,3 +45,44 @@ assign_resources! {
         temp_sensor: ADC_TEMP_SENSOR,
     }
 }
+
+// ─── La placa (board.rs): fuera de assign_resources! a propósito ───────────
+// Sus patas cambian entre Pico y Pico W, y assign_resources! no admite #[cfg]
+// en un campo (el atributo llega al struct pero no a split_resources!). Como
+// split_resources!(p) mueve campo por campo, lo que no nombra sigue en `p`, y
+// split_board!(p) lo toma después. Las patas son de la PLACA, no elegibles.
+#[cfg(not(feature = "pico-w"))]
+pub struct BoardResources {
+    pub led: Peri<'static, peripherals::PIN_25>,
+    pub ps: Peri<'static, peripherals::PIN_23>,
+}
+#[cfg(not(feature = "pico-w"))]
+#[macro_export]
+macro_rules! split_board {
+    ($p:ident) => {
+        BoardResources { led: $p.PIN_25, ps: $p.PIN_23 }
+    };
+}
+
+// Pico W: el CYW43 por un SPI de PIO. 23 alimentación, 24 datos, 25 selección,
+// 29 reloj (por eso, en la Pico W, el ADC3 = VSYS/3 no se puede leer).
+#[cfg(feature = "pico-w")]
+pub struct BoardResources {
+    pub pwr: Peri<'static, peripherals::PIN_23>,
+    pub dio: Peri<'static, peripherals::PIN_24>,
+    pub cs: Peri<'static, peripherals::PIN_25>,
+    pub clk: Peri<'static, peripherals::PIN_29>,
+    pub pio: Peri<'static, peripherals::PIO0>,
+    pub dma_tx: Peri<'static, peripherals::DMA_CH2>,
+    pub dma_rx: Peri<'static, peripherals::DMA_CH3>,
+}
+#[cfg(feature = "pico-w")]
+#[macro_export]
+macro_rules! split_board {
+    ($p:ident) => {
+        BoardResources {
+            pwr: $p.PIN_23, dio: $p.PIN_24, cs: $p.PIN_25, clk: $p.PIN_29,
+            pio: $p.PIO0, dma_tx: $p.DMA_CH2, dma_rx: $p.DMA_CH3,
+        }
+    };
+}

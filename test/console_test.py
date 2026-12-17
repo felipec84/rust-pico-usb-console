@@ -6,7 +6,7 @@
 """Hardware smoke test for the USB-CDC console skeleton.
 
 Finds a connected Pico running this firmware and exercises the built-in
-commands (help/info/temp/uptime) plus the DTR session-boundary behavior
+commands (help/info/temp/ps/ruido/uptime) plus the DTR session-boundary behavior
 documented in the README, then reports pass/fail per check.
 
 Two use cases:
@@ -198,6 +198,28 @@ def run_tests(port: str, include_bootsel: bool, bootsel_disk: bool = False) -> l
         c.passed(f"{m.group(1)} C")
     else:
         c.failed(repr(resp[:120]))
+    checks.append(c)
+
+    # 'ps 0' / 'ps 1' move the board's SMPS mode pin (board.rs), and 'ruido'
+    # reports the ADC noise burst taken once a second with the PS mode it saw.
+    # Only checks the plumbing (the mode round-trips into the burst), not the
+    # noise figure itself: that depends on the board and is in the README.
+    c = Check("'ps 0'/'ps 1' reach the board and 'ruido' sees the mode")
+    seen = []
+    for ps in ("0", "1"):
+        send_command(ser, f"ps {ps}")
+        time.sleep(2.0)  # board_task applies within 500 ms; one burst per second
+        st = send_command(ser, "ps")
+        rn = send_command(ser, "ruido")
+        m_ps = re.search(r"PS fuente: (\d)", st)
+        m_rn = re.search(r"sd (\d+\.\d+) min (\d+) max (\d+) \(ps (\d)", rn)
+        if "sin levantar" in st:
+            m_ps = None  # Pico W whose CYW43 never came up: the pin did not move
+        seen.append((ps, m_ps and m_ps.group(1), m_rn and m_rn.group(4), m_rn and m_rn.group(1)))
+    if all(want == got_ps == got_rn for want, got_ps, got_rn, _ in seen):
+        c.passed(" · ".join(f"ps {w}: sd {sd}" for w, _, _, sd in seen))
+    else:
+        c.failed(repr(seen))
     checks.append(c)
 
     c = Check("'uptime' reports increasing milliseconds")

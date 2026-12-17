@@ -75,6 +75,12 @@ const MAX_CONSECUTIVE_WATCHDOG_RESETS: u32 = 3;
 //   TimedOut + scratch[4] == MAGIC  -> timeout real, nuestro watchdog mordió
 //   TimedOut + scratch[4] != MAGIC  -> reboot pedido por la ROM/picotool
 //
+// El `reset` de openocd (grabar por SWD) NO pasa por la ROM: llega como
+// TimedOut con el magic intacto y se cuenta como mordisco. Medido el
+// 17-dic-2026 en el detector de picos: a la tercera grabación seguida, pánico
+// y BOOTSEL. Quien graba por SWD borra el scratch antes del reset
+// (`mww 0x4005801c 0`, README § «Flashing over SWD»).
+//
 // El valor en sí es arbitrario; solo tiene que ser improbable como basura.
 const WATCHDOG_OWN_RESET_MAGIC: u32 = 0x7DC0_FFEE;
 const SCRATCH_MAGIC_INDEX: usize = 4;
