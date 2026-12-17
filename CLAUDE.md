@@ -36,17 +36,22 @@ another `./flash.sh` afterward. Don't pass it by default.
 
 **No Pico here? Felipe may offer one on another machine** (he gives the host;
 don't store it). The recipe that worked on 2026-09-29: build here, `scp` the
-ELF, and on that machine:
+**UF2** (`./flash.sh` leaves it next to the ELF, made by `elf2uf2-rs`), and on
+that machine:
 
 ```sh
 picotool save -a -f respaldo.uf2        # FIRST: back up whatever it runs (-a, full flash)
-picotool load -f <firmware>.elf -x      # flash + run; -f reboots it into BOOTSEL itself
+picotool load -f <firmware>.uf2 -x      # flash + run; -f reboots it into BOOTSEL itself
 uv run console_test.py                  # copied over too
 picotool load -f respaldo.uf2 -x        # LAST: leave it as you found it
 ```
 
-Two `picotool` traps measured that day: `save -p` fails with *"Cannot
-determine the binary size"* on firmware it didn't tag, hence `-a`; and a
+Not the ELF: picotool v2.0.0 rejects it with *"failed validation - Unrecognized
+ABI"* (measured here on 2026-12-17; picow-mqtt-prueba hit it too). Two
+`picotool` traps measured on 2026-09-29: `save -p` fails with *"Cannot
+determine the binary size"* on firmware it didn't tag, hence `-a` (whose
+file is twice the flash: 4 MB for a 2 MB Pico, since a UF2 block carries 256
+data bytes in 512 — not a bigger flash, measured 2026-12-17); and a
 command issued right after another `-f` can hit *"returned an error:
 rebooting"* — wait a few seconds and retry.
 
