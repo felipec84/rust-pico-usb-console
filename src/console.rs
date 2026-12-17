@@ -95,6 +95,7 @@ pub async fn serial_task(
     let mut buf = [0u8; 64];
     let mut primer_boot = true; // enviar diagnóstico solo en la primera conexión
     let mut line: heapless::Vec<u8, 64> = heapless::Vec::new(); // línea de comando en construcción
+    let mut last_cr = false; // el último byte recibido fue \r (para no duplicar el \n de un \r\n en el eco)
 
     loop {
         // wait_connection() solo espera la enumeración USB (interfaz habilitada
@@ -208,7 +209,27 @@ pub async fn serial_task(
                     // echo original) en vez de uno por byte — varios write_packet
                     // pequeños seguidos producían corrupción intermitente en el
                     // siguiente read_packet durante pruebas en hardware real.
-                    let _ = class.write_packet(&buf[..n]).await;
+                    //
+                    // Un \r se devuelve como \r\n (y el \n que lo sigue, si el
+                    // terminal manda los dos, no se repite): sin eso, en un terminal
+                    // que manda sólo \r la respuesta pisaba la línea tecleada, y un
+                    // script que lee por líneas recibía el comando pegado al comienzo
+                    // de la respuesta (lo reportó pico-wiznet-prueba, 17-dic-2026).
+                    // Cabe en un paquete salvo que lleguen muchos \r juntos; en ese
+                    // caso raro sale en dos.
+                    let mut echo: heapless::Vec<u8, 128> = heapless::Vec::new();
+                    for &b in &buf[..n] {
+                        match b {
+                            b'\r' => { let _ = echo.extend_from_slice(b"\r\n"); }
+                            b'\n' if last_cr => {}
+                            b'\n' => { let _ = echo.extend_from_slice(b"\r\n"); }
+                            _ => { let _ = echo.push(b); }
+                        }
+                        last_cr = b == b'\r';
+                    }
+                    for chunk in echo.chunks(64) {
+                        let _ = class.write_packet(chunk).await;
+                    }
 
                     // Consola de línea: acumula bytes hasta \r/\n, con soporte de
                     // backspace (se corrige visualmente con un write_packet aparte,

@@ -11,11 +11,13 @@ Before claiming a change is "hardware-verified" or "tested on the Pico":
 uv run test/console_test.py --check
 ```
 
-This does discovery only (matches the USB VID:PID, no serial traffic) and
-exits 0 if exactly one board with this VID:PID is connected, 1 otherwise. The
-stock VID:PID is shared by every project generated from this template, so a 0
-does not mean the board runs *this* firmware: before flashing or claiming a
-result, check the product string (`lsusb | grep -i 2e8a`, or the banner/`info`). If it returns 1, say plainly that the change is
+This does discovery only (no serial traffic) and exits 0 if exactly one
+board on the USB VID:PID announces this firmware's product string
+(`PRODUCT_NAME` in `src/main.rs`), 1 otherwise. The VID:PID is shared by every
+project generated from this template, hence the product filter; two boards
+with the same product (two copies of this firmware) still need `--port`. A 0
+says the board runs a build of *this project*, not of *this commit*: `info`
+gives the `git describe`. If it returns 1, say plainly that the change is
 **not** hardware-tested rather than assuming success from a clean build —
 `cargo build`/`clippy` only prove the code compiles, not that it behaves
 correctly on the chip.
@@ -60,6 +62,7 @@ that proved it — separated, the evidence commit explains nothing. Each commit
 should build on its own (`cargo build --release`), so any one of them can be
 reverted alone.
 
+<!-- solo-plantilla: en master esta marca y la del final son un bloque liquid {% comment %}, así que la sección no baja a un proyecto generado (allá no hay develop/master) -->
 ## Branches
 
 `develop` is the buildable reference (real names, what you build/flash/test
@@ -67,3 +70,4 @@ against). `master` is the cargo-generate template (has `{{product-name}}` /
 `{{crate_name}}` / `{{manufacturer}}` placeholders, does not build). Work on
 `develop`; never commit to `master` directly. See README.md for the full
 merge flow.
+<!-- /solo-plantilla -->

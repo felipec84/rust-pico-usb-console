@@ -88,6 +88,9 @@ bind_interrupts!(pub(crate) struct Irqs {
     USBCTRL_IRQ => InterruptHandler<USB>;
     ADC_IRQ_FIFO => adc::InterruptHandler;
     // Pico W: el SPI del CYW43 (board.rs) va por PIO0 y los DMA 2 y 3.
+    // Si tu proyecto suma otro periférico con DMA (p. ej. SPI0 en los DMA 0 y
+    // 1), DMA_IRQ_0 es UNO solo para todos los canales: esta línea pasa a ser
+    // dos, una por variante — con pico-w, CH0..CH3; sin ella, sólo los tuyos.
     #[cfg(feature = "pico-w")]
     PIO0_IRQ_0 => embassy_rp::pio::InterruptHandler<embassy_rp::peripherals::PIO0>;
     #[cfg(feature = "pico-w")]

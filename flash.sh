@@ -49,12 +49,20 @@ else
     # Buscar por /dev/serial/by-id (interfaz CDC, sufijo -if01) en vez de
     # asumir /dev/ttyACM0: con más de un dispositivo CDC conectado (p. ej.
     # esta Pico + otra placa de pruebas), ttyACM0 puede terminar apuntando
-    # al dispositivo equivocado. No filtramos por nombre de producto porque
-    # este es un template genérico — cualquier proyecto derivado le puso su
-    # propio USB product string en main.rs, y hardcodear ese nombre acá
-    # rompería en cuanto lo cambies.
+    # al dispositivo equivocado. Con más de uno, se queda con los que anuncian
+    # el PRODUCT_NAME de src/main.rs (se lee de ahí, no se escribe acá: cada
+    # derivado pone el suyo). En el nombre by-id los espacios son `_`.
     BY_ID_PORTS=$(ls /dev/serial/by-id/usb-*-if01 2>/dev/null || true)
     PORT_COUNT=$(echo -n "$BY_ID_PORTS" | grep -c '^' || true)
+    PRODUCT=$(sed -n 's/.*PRODUCT_NAME: &str = "\([^"]*\)".*/\1/p' src/main.rs | tr ' ' '_')
+    if [ "$PORT_COUNT" -gt 1 ] && [ -n "$PRODUCT" ]; then
+        MINE=$(echo "$BY_ID_PORTS" | grep -F "_${PRODUCT}_" || true)
+        if [ "$(echo -n "$MINE" | grep -c '^' || true)" -eq 1 ]; then
+            echo "▶ [3/5] Varios CDC conectados; el que anuncia «${PRODUCT//_/ }»: $MINE"
+            BY_ID_PORTS="$MINE"
+            PORT_COUNT=1
+        fi
+    fi
 
     if [ -z "$BY_ID_PORTS" ]; then
         SERIAL="/dev/ttyACM0"
@@ -65,7 +73,10 @@ else
         echo "  Por seguridad, desconecta los otros dispositivos o especifica PICO_PORT."
         exit 1
     else
-        SERIAL=$(readlink -f "$BY_ID_PORTS")
+        # El nombre by-id, no el ttyACMn al que apunta: lleva el número de
+        # serie (el ID de la flash), así que tras el reboot sigue nombrando a
+        # ESTA placa, y es lo que se sugiere abajo para el monitor.
+        SERIAL="$BY_ID_PORTS"
     fi
 fi
 
@@ -115,5 +126,9 @@ echo "✅ Listo. La Pico está reiniciando."
 if [ -n "$SERIAL" ]; then
     echo "   Monitor: python3 -m serial.tools.miniterm $SERIAL 115200"
 else
-    echo "   Monitor: python3 -m serial.tools.miniterm /dev/ttyACM0 115200 (o el puerto asignado)"
+    # Sin puerto conocido no se adivina uno: /dev/ttyACM0 puede ser otra placa
+    # (medido el 17-dic-2026: era el detector de picos). Su nombre by-id lleva
+    # el product string y el número de serie.
+    echo "   Monitor: python3 -m serial.tools.miniterm /dev/serial/by-id/<la tuya> 115200"
+    echo "   (ls /dev/serial/by-id/ en unos segundos, cuando termine de arrancar)"
 fi

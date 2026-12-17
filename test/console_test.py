@@ -18,7 +18,8 @@ Two use cases:
    hardware-verified:
        uv run test/console_test.py --check
    This does discovery ONLY — no serial traffic — and exits 0 if exactly one
-   matching device is present, 1 otherwise (including "board is present but
+   device on the VID:PID announces this firmware's product string (PRODUCT_NAME,
+   read from src/main.rs), 1 otherwise (including "board is present but
    currently sitting in BOOTSEL", which shows up as "not found" here since
    BOOTSEL mode doesn't expose a CDC port). Use this to decide whether to
    claim "verified on hardware" or "not hardware-tested" instead of guessing.
@@ -57,6 +58,17 @@ def find_ports(vid: str, pid: str) -> list[str]:
     return sorted(matches)
 
 
+def product_name() -> str | None:
+    """PRODUCT_NAME from src/main.rs: every project generated from the template
+    shares the stock VID:PID, but each sets its own product string."""
+    main_rs = pathlib.Path(__file__).resolve().parent.parent / "src" / "main.rs"
+    try:
+        m = re.search(r'PRODUCT_NAME: &str = "([^"]*)"', main_rs.read_text())
+    except OSError:
+        return None
+    return m.group(1) if m else None
+
+
 def resolve_port(args: argparse.Namespace) -> str | None:
     if args.port:
         return args.port
@@ -64,6 +76,18 @@ def resolve_port(args: argparse.Namespace) -> str | None:
     if env_port:
         return env_port
     matches = find_ports(args.vid, args.pid)
+    name = product_name()
+    if matches and name:
+        # Every board on the stock VID:PID (another derived project, a second
+        # Pico) matches; only the ones announcing this firmware's product count.
+        mine = [p.device for p in serial.tools.list_ports.comports() if p.device in matches and p.product == name]
+        if len(mine) == 1:
+            return mine[0]
+        if not mine:
+            seen = {p.device: p.product for p in serial.tools.list_ports.comports() if p.device in matches}
+            print(f"NONE of the {len(matches)} devices on {args.vid}:{args.pid} announces product {name!r}: {seen}")
+            print("Set PICO_PORT or pass --port to pick one anyway.")
+            return None
     if len(matches) == 1:
         return matches[0]
     if len(matches) > 1:
@@ -240,6 +264,21 @@ def run_tests(port: str, include_bootsel: bool, bootsel_disk: bool = False) -> l
         c.passed()
     else:
         c.failed(repr(resp[:120]))
+    checks.append(c)
+
+    # A terminal (picocom, a script) may end the line with a bare \r. The echo
+    # must still put the reply on its own line: "uptime\r\n" then the reply,
+    # and a \r\n from the host must not echo as a blank line.
+    c = Check("echo ends the typed line before the reply (bare \\r and \\r\\n)")
+    got = []
+    for eol in ("\r", "\r\n"):
+        ser.reset_input_buffer()
+        ser.write(("uptime" + eol).encode("ascii"))
+        got.append(read_until_quiet(ser, quiet_ms=250, max_s=1.5))
+    if all(re.match(r"uptime\r\nUptime: \d+ ms\r\n$", g) for g in got):
+        c.passed()
+    else:
+        c.failed(repr(got))
     checks.append(c)
 
     ser.close()
