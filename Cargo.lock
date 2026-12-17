@@ -296,7 +296,7 @@ checksum = "91622ff5e7162018101f2fea40d6ebf4a78bbe5a49736a2020649edf9693679e"
 [[package]]
 name = "embassy-embedded-hal"
 version = "0.6.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "embassy-futures",
  "embassy-hal-internal",
@@ -312,7 +312,7 @@ dependencies = [
 [[package]]
 name = "embassy-executor"
 version = "0.10.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "cordyceps",
  "cortex-m",
@@ -325,7 +325,7 @@ dependencies = [
 [[package]]
 name = "embassy-executor-macros"
 version = "0.8.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -336,17 +336,17 @@ dependencies = [
 [[package]]
 name = "embassy-executor-timer-queue"
 version = "0.1.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 
 [[package]]
 name = "embassy-futures"
 version = "0.1.2"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 
 [[package]]
 name = "embassy-hal-internal"
 version = "0.5.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "cortex-m",
  "critical-section",
@@ -356,12 +356,12 @@ dependencies = [
 [[package]]
 name = "embassy-net-driver"
 version = "0.2.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 
 [[package]]
 name = "embassy-net-driver-channel"
 version = "0.4.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "embassy-futures",
  "embassy-net-driver",
@@ -371,7 +371,7 @@ dependencies = [
 [[package]]
 name = "embassy-rp"
 version = "0.10.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "cfg-if",
  "cortex-m",
@@ -410,7 +410,7 @@ dependencies = [
 [[package]]
 name = "embassy-sync"
 version = "0.8.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "cfg-if",
  "critical-section",
@@ -423,7 +423,7 @@ dependencies = [
 [[package]]
 name = "embassy-time"
 version = "0.5.1"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "cfg-if",
  "critical-section",
@@ -438,7 +438,7 @@ dependencies = [
 [[package]]
 name = "embassy-time-driver"
 version = "0.2.2"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "document-features",
 ]
@@ -446,7 +446,7 @@ dependencies = [
 [[package]]
 name = "embassy-time-queue-utils"
 version = "0.3.2"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "embassy-executor-timer-queue",
  "heapless 0.9.3",
@@ -455,7 +455,7 @@ dependencies = [
 [[package]]
 name = "embassy-usb"
 version = "0.6.0"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "bitflags",
  "embassy-futures",
@@ -472,7 +472,7 @@ dependencies = [
 [[package]]
 name = "embassy-usb-driver"
 version = "0.2.2"
-source = "git+https://github.com/embassy-rs/embassy#a5387ade8cc03915cd374b86a49335a3fe2177ff"
+source = "git+https://github.com/embassy-rs/embassy?rev=a5387ade8cc03915cd374b86a49335a3fe2177ff#a5387ade8cc03915cd374b86a49335a3fe2177ff"
 dependencies = [
  "embedded-io-async 0.6.1",
  "embedded-io-async 0.7.0",
