@@ -112,6 +112,52 @@ hosts — a tty-driver quirk, not the firmware. If `flash.sh` sits at step
 [3/5], check `ps aux | grep stty`, kill it and retry; it usually works on
 the second attempt.
 
+### Writing `bootsel` from a script: wait past the session purge
+
+`printf 'bootsel\r' > /dev/ttyACM0` does **not** reboot the board. Opening the
+port starts a console session, and `serial_task` throws away everything that
+arrives in its first ~300 ms (the purge of stale host echo, `console.rs`), which
+is exactly when `printf` writes before closing. Measured 2026-12-17 on a Pico:
+the bare `printf` left it running; holding the port open and writing 1.5 s
+later reached BOOTSEL:
+
+```sh
+stty -F "$PORT" raw -echo; ( sleep 1.5; printf 'bootsel\r'; sleep 1 ) > "$PORT"
+```
+
+From a script, `stty -F "$PORT" 1200` (the 1200-baud path, what `flash.sh`
+uses) is simpler: it needs no session at all.
+
+### Flashing over SWD (Debug Probe + openocd)
+
+The template flashes with `picotool`, which needs no extra hardware. A derived
+project behind a USB isolator, or one that wants a debugger attached, may flash
+over SWD instead. Recipe measured on 2026-12-17 in the peak detector
+(`rapo/medidas-energia`, a Pico W; **not yet run on this template**):
+
+```sh
+stty -F "$PORT" 1200 || true; sleep 3      # 1) into BOOTSEL first
+openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c "adapter speed 5000" \
+  -c "program target/thumbv6m-none-eabi/release/<bin> verify" \
+  -c "mww 0x4005801c 0" -c "reset run" -c "shutdown"   # 2) clear SCRATCH4 before the reset
+```
+
+- **`mww 0x4005801c 0` is not optional.** openocd's `reset` reaches the
+  firmware as `ResetReason::TimedOut` with our magic still in watchdog
+  SCRATCH4 (`watchdog.rs`), so each SWD flash counted as a real watchdog bite:
+  on the third flash in a row, `check_bootloop` panicked ("Watchdog bootloop")
+  and the board ended up in BOOTSEL. Clearing SCRATCH4 makes it look like the
+  ROM reboots `picotool` already does. With it, three flashes in a row: fine.
+- **BOOTSEL first** because, with the CYW43 running (Pico W, `pico-w`),
+  flashing on top of the live firmware failed 2 of 2 times (openocd could not
+  halt the core to erase); from BOOTSEL it always worked.
+- **Reading a panic without USB:** halt the core and dump `PANDUMP`
+  (`memory.x`): `openocd … -c "init; halt; dump_image pandump.bin 0x2003FC00 1024; shutdown"`,
+  then `strings pandump.bin`. (Without a probe, `picotool save -r` from BOOTSEL,
+  see the panic-loop escape above.)
+- `probe-rs info` leaves the core halted (measured 2026-12-15 on the detector):
+  `openocd … -c "init; reset run; shutdown"` or a replug brings it back.
+
 ## Pico and Pico W
 
 `src/board.rs` owns what differs between the two boards; `BoardResources`
