@@ -10,6 +10,9 @@ cargo_generate_version = ">=0.10.0"
 # develop y bajan a master con el merge, pero un proyecto generado no los
 # hereda — hablan de un mecanismo que en otra máquina no existe.
 ignore = ["EN_ESPERA.md", ".buscar.conf"]
+# Los blobs del CYW43 (feature pico-w) se copian tal cual: son binarios, y
+# pasarlos por el motor de plantillas (liquid) no tiene sentido.
+exclude = ["cyw43-firmware/*"]
 
 [placeholders.product-name]
 type = "string"
