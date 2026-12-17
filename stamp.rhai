@@ -57,20 +57,22 @@ file::write("TEMPLATE_ORIGIN", "" +
     "#\n" +
     "# `commit` es de qué commit de la plantilla naciste y no se toca nunca.\n" +
     "# `synced` es hasta dónde bajaste mejoras del esqueleto: arranca igual a\n" +
-    "# `commit` y lo actualizás vos cada vez que traés algo de allá. Con eso:\n" +
+    "# `commit` y lo actualizas tú cada vez que traes algo de allá. Con eso:\n" +
     "#\n" +
     "#   git remote add esqueleto " + TEMPLATE_URL + "\n" +
     "#   git fetch esqueleto master\n" +
     "#   git log --oneline <synced>..esqueleto/master\n" +
     "#\n" +
-    "# te dice qué salió en la plantilla que todavía no tenés. Al revés (mandar\n" +
+    "# te dice qué salió en la plantilla que todavía no tienes. Al revés (mandar\n" +
     "# un arreglo tuyo hacia el esqueleto) es `git cherry-pick -x`: el -x deja\n" +
     "# anotado el hash de origen, que es lo único que correlaciona dos historias\n" +
     "# que no comparten merge-base.\n" +
     "#\n" +
     "# OJO: el hash se resolvió con `git ls-remote` contra la URL de abajo al\n" +
     "# momento de generar. Si generaste desde un checkout local con commits sin\n" +
-    "# pushear, este es el hash de esa URL, no el de tu copia.\n" +
+    "# pushear, este es el hash de esa URL, no el de tu copia: corrige `commit`\n" +
+    "# y `synced` con `git -C <ese checkout> rev-parse --short master`, o el\n" +
+    "# `git log <synced>..` de arriba te va a listar lo que ya tienes.\n" +
     nota +
     "\n" +
     "template: " + TEMPLATE_URL + "\n" +
